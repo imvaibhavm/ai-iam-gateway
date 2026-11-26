@@ -78,7 +78,12 @@ public class OllamaClient implements ModelProvider {
             }
 
             JsonNode json = mapper.readTree(response.body());
-            return json.get("message").get("content").asText();
+            JsonNode content = json.at("/message/content");
+            if (content.isMissingNode() || content.isNull() || !content.isTextual()
+                    || content.textValue().isBlank() || "null".equalsIgnoreCase(content.textValue().trim())) {
+                return "❌ Ollama returned an invalid completion";
+            }
+            return content.textValue();
 
         } catch (Exception e) {
             return "❌ Failed calling Ollama: " + e.getMessage();
@@ -125,8 +130,9 @@ public class OllamaClient implements ModelProvider {
 
                     // token chunk
                     JsonNode messageNode = json.get("message");
-                    if (messageNode != null && messageNode.get("content") != null) {
-                        String token = messageNode.get("content").asText();
+                    if (messageNode != null && messageNode.get("content") != null
+                            && !messageNode.get("content").isNull() && messageNode.get("content").isTextual()) {
+                        String token = messageNode.get("content").textValue();
                         if (token != null && !token.isBlank()) onToken.accept(token);
                     }
 

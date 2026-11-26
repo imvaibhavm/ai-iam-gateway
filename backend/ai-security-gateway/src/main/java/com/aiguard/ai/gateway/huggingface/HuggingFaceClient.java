@@ -71,11 +71,12 @@ public class HuggingFaceClient implements ModelProvider {
             JsonNode json = mapper.readTree(response.body());
             JsonNode content = json.at("/choices/0/message/content");
 
-            if (!content.isMissingNode()) {
-                return content.asText();
+            if (!content.isMissingNode() && !content.isNull() && content.isTextual()
+                    && !content.textValue().isBlank() && !"null".equalsIgnoreCase(content.textValue().trim())) {
+                return content.textValue();
             }
 
-            return json.toString();
+            return "❌ HuggingFace returned an invalid completion";
 
         } catch (Exception e) {
             return "❌ Failed calling HuggingFace: " + e.getMessage();
@@ -148,8 +149,8 @@ public class HuggingFaceClient implements ModelProvider {
 
                     // delta content path: choices[0].delta.content
                     JsonNode delta = chunk.at("/choices/0/delta/content");
-                    if (!delta.isMissingNode()) {
-                        String tokenPiece = delta.asText();
+                    if (!delta.isMissingNode() && !delta.isNull() && delta.isTextual()) {
+                        String tokenPiece = delta.textValue();
                         if (tokenPiece != null && !tokenPiece.isBlank()) {
                             onToken.accept(tokenPiece);
                         }

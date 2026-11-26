@@ -106,9 +106,12 @@ public class ChatService {
                     .estimatedCostUsd(response.estimatedCostUsd()).outputRedacted(inspected.redacted()).providerSucceeded(true);
             audits.save(audit.build());
             return emit(inspected.safeOutput(), streamSink);
+        } catch (com.aiguard.ai.gateway.provider.ProviderExecutionException ex) {
+            audits.save(audit.providerSucceeded(false).build());
+            return emit("❌ AI providers are temporarily unavailable. Please retry shortly.", streamSink);
         } catch (RuntimeException ex) {
             audits.save(audit.providerSucceeded(false).build());
-            return emit("❌ No policy-eligible model provider is currently available.", streamSink);
+            return emit("❌ The response could not be processed safely. Please retry shortly.", streamSink);
         }
     }
 

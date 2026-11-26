@@ -38,7 +38,12 @@ public class AnthropicProvider implements ModelProvider {
             HttpResponse<String> response = client.send(http, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() >= 400) throw new IllegalStateException("Anthropic HTTP " + response.statusCode());
             JsonNode json = mapper.readTree(response.body());
-            return new ModelResponse(json.at("/content/0/text").asText(), providerId(), model,
+            JsonNode content = json.at("/content/0/text");
+            if (content.isMissingNode() || content.isNull() || !content.isTextual()
+                    || content.textValue().isBlank() || "null".equalsIgnoreCase(content.textValue().trim())) {
+                throw new IllegalStateException("Anthropic returned an invalid completion");
+            }
+            return new ModelResponse(content.textValue(), providerId(), model,
                     json.at("/usage/input_tokens").asLong(0), json.at("/usage/output_tokens").asLong(0),
                     (System.nanoTime() - start) / 1_000_000, 0.0);
         } catch (Exception e) { throw new IllegalStateException("Anthropic invocation failed: " + e.getMessage(), e); }
