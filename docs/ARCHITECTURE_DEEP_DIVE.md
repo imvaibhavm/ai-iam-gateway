@@ -257,9 +257,9 @@ The executor opens a provider circuit after three failures for 60 seconds. Circu
 
 ## 10. Output security and streaming
 
-`OutputInspector` detects and redacts sensitive content in completed model output. The non-streaming path inspects before returning the response.
+`OutputInspector` detects and redacts sensitive content in completed model output. Both HTTP and SSE delivery now use a full-response security gate: `ProviderExecutor` buffers each provider attempt, returns one normalized `ModelResponse`, and has no client sink. `ChatService` inspects that response before it is released through the SSE sink. Failed attempts and uninspected chunks therefore cannot reach the browser.
 
-The SSE path has an explicit security limitation: provider chunks can be emitted before whole-response inspection finishes. The target design is:
+The current SSE contract provides safe buffered delivery rather than true token-by-token streaming. A future low-risk incremental mode may use:
 
 ```text
 provider stream
@@ -268,7 +268,7 @@ provider stream
   -> release safe chunks
 ```
 
-High-risk classifications should instead use full-response buffering. Until that release gate is implemented, Friday must not claim leak-safe token streaming.
+High-risk classifications should continue using the implemented full-response buffering. Until an incremental release gate is implemented, Friday must describe the current behavior as buffered SSE rather than token streaming.
 
 ## 11. Agent execution plane
 

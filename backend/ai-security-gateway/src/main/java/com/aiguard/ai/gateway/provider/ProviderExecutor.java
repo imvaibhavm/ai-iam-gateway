@@ -7,7 +7,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 
 @Service
 public class ProviderExecutor {
@@ -18,7 +17,7 @@ public class ProviderExecutor {
     public ProviderExecutor() { this(Clock.systemUTC(), Duration.ofSeconds(60)); }
     ProviderExecutor(Clock clock, Duration cooldown) { this.clock = clock; this.cooldown = cooldown; }
 
-    public ExecutionResult execute(RoutingDecision routing, ModelRequest request, boolean streaming, Consumer<String> sink) {
+    public ExecutionResult execute(RoutingDecision routing, ModelRequest request, boolean streaming) {
         List<ModelProvider> candidates = new ArrayList<>();
         candidates.add(routing.selected()); candidates.addAll(routing.fallbacks());
         RuntimeException last = null;
@@ -31,8 +30,7 @@ public class ProviderExecutor {
             try {
                 StringBuilder attemptOutput = new StringBuilder();
                 ModelResponse response = streaming ? provider.stream(request, attemptOutput::append) : provider.generate(request);
-                validate(provider, response);
-                if (streaming) sink.accept(attemptOutput.isEmpty() ? response.content() : attemptOutput.toString());
+                response = normalize(provider, response, attemptOutput);
                 failures.remove(provider.providerId());
                 return new ExecutionResult(response, provider != routing.selected());
             } catch (RuntimeException ex) {
@@ -43,11 +41,16 @@ public class ProviderExecutor {
         throw new ProviderExecutionException(failureReasons, last);
     }
 
-    private void validate(ModelProvider provider, ModelResponse response) {
-        if (response == null || response.content() == null || response.content().isBlank()
-                || "null".equalsIgnoreCase(response.content().trim())) {
+    private ModelResponse normalize(ModelProvider provider, ModelResponse response, StringBuilder streamedOutput) {
+        if (response == null) {
             throw new IllegalStateException(provider.providerId() + " returned an invalid completion");
         }
+        String content = streamedOutput.isEmpty() ? response.content() : streamedOutput.toString();
+        if (content == null || content.isBlank() || "null".equalsIgnoreCase(content.trim())) {
+            throw new IllegalStateException(provider.providerId() + " returned an invalid completion");
+        }
+        return new ModelResponse(content, response.provider(), response.model(), response.inputTokens(),
+                response.outputTokens(), response.latencyMs(), response.estimatedCostUsd());
     }
 
     private boolean circuitOpen(String id) {

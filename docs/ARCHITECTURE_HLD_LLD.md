@@ -116,7 +116,7 @@ sequenceDiagram
       Router-->>Chat: selected/fallback response metadata
       Chat->>Output: Inspect and redact
       Chat->>DB: Persist provider, model, route, tokens, latency and policy
-      Chat-->>UI: token + done SSE events
+      Chat-->>UI: inspected response + done SSE events
     end
 ```
 
@@ -316,7 +316,7 @@ Safe correlation fields are `requestId`, `traceId` and `tenantId`. Trace identif
 - The MCP catalog implements tenant-admin availability and per-user opt-in. Catalog status does not imply that an external OAuth credential or production MCP transport has been configured.
 - Bulk user import accepts role, enabled state, bounded ABAC attributes and explicit policy assignments. The authenticated administrator's tenant is always assigned server-side.
 - The direct chat UI sends only the latest user message; full multi-turn conversation history is not yet forwarded to providers.
-- The SSE path can forward provider chunks before final whole-response inspection. A rolling-buffer incremental DLP release gate is still required before claiming leak-safe token streaming.
+- The SSE endpoint uses full-response buffering. `ProviderExecutor` cannot access the client sink; `ChatService` releases the response only after output inspection. A rolling-buffer incremental DLP gate remains roadmap work for true token-by-token streaming.
 - Provider health primarily reflects adapter configuration/readiness; scheduled remote probes, persisted circuit state and quality/cost statistics are not yet implemented.
 - GitHub tools are deterministic mocks; a production GitHub App adapter and scoped installation token are still required.
 - Hosted Auth0 OIDC is implemented. Development tokens remain available only behind `DEV_TOKEN_ENABLED=true`, and OIDC/dev modes are mutually exclusive.

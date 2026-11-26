@@ -152,7 +152,7 @@ Authenticated JSON request/response endpoint.
 
 ### `POST /api/chat/stream`
 
-Authenticated SSE endpoint using the same request contract.
+Authenticated SSE endpoint using the same request contract. Provider chunks are buffered inside `ProviderExecutor`; only the normalized response returned to `ChatService` can be inspected and released to the client. This is safe buffered SSE, not token-by-token delivery.
 
 ```text
 event:token
@@ -560,7 +560,7 @@ All values that authenticate or authorize access are server-side secrets and mus
 ## 15. Known implementation gaps
 
 1. Direct chat does not yet pass bounded multi-turn history to `ModelProvider`.
-2. SSE can release provider chunks before final inspection; incremental rolling-buffer DLP or risk-based full buffering is required.
+2. SSE currently uses full-response buffering before inspection and release. Incremental rolling-buffer DLP remains required before enabling true token-by-token delivery for eligible low-risk requests.
 3. Providers need scheduled connectivity/capability health probes and persisted circuit state.
 4. Provider selection does not yet optimize across region, capability, measured quality, cost and latency.
 5. GitHub execution is mock-only.

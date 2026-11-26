@@ -86,7 +86,6 @@ public class ChatService {
                 "ai.policy.decision", policy.allowed(), "ai.policy.version", policyVersion),
                 () -> router.select(classification.intent(), policy));
         audit.provider(routing.selected().providerId()).model(routing.selected().modelId()).routingReason(routing.reason());
-        StringBuilder providerOutput = new StringBuilder();
         try {
             ModelRequest request = new ModelRequest(requestId, safePrompt,
                     outputTokenLimit(policy, reservation.maxOutputTokens()),
@@ -94,9 +93,9 @@ public class ChatService {
             var execution = telemetry.observe("ai.model.inference", Map.of("ai.request.id", requestId,
                     "ai.model.provider", routing.selected().providerId(), "ai.model.name", routing.selected().modelId(),
                     "ai.model.route_reason", routing.reason()),
-                    () -> executor.execute(routing, request, streamSink != null, providerOutput::append));
+                    () -> executor.execute(routing, request, streamSink != null));
             ModelResponse response = execution.response();
-            String raw = streamSink == null ? response.content() : providerOutput.toString();
+            String raw = response.content();
             var inspected = outputInspector.inspect(raw);
             audit.provider(response.provider()).model(response.model())
                     .routingReason(execution.fallbackUsed() ? routing.reason() + ":fallback" : routing.reason())
