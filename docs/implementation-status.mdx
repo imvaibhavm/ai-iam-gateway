@@ -1,0 +1,31 @@
+---
+title: Implementation status
+description: Current security fixes, release checks, and remaining engineering work.
+---
+
+Status reviewed December 6, 2026. This page separates local implementation from confirmed production behavior.
+
+## Release and verification
+
+| Item | Status | Completion check |
+| --- | --- | --- |
+| Formatted phone masking | Implemented locally | Verify a synthetic formatted number in an authenticated hosted chat after release |
+| Intern payroll denial | Implemented locally | Verify a gateway denial for payroll with and without an email address |
+| Separate intent and PII checks | Implemented locally | Confirm mixed prompts preserve the policy intent and audit entity types |
+| Configurable detection catalog | Implemented locally | Verify startup with the bundled catalog and an environment-specific override |
+| Inspect before releasing SSE | Merged to GitHub | Confirm the deployed backend revision and verify the inspected response end to end |
+| Hosted identity and role checks | Automated coverage exists | Repeat production smoke checks for the four roles, including admin-only routes |
+
+The local backend suite passed 108 tests, including 27 catalog tests. Hosted verification of the local patches is pending.
+
+## Remaining implementation work
+
+| Area | Pending work |
+| --- | --- |
+| Provider reliability | Return an audited failure for an empty eligible set. Probe actual provider readiness, expose circuit state and persist per-attempt results. |
+| Model selection and cost | Enforce maximum cost at admission. Improve routing with measured model capability, residency, latency, and cost. |
+| Detection accuracy | Add tested format and paraphrase coverage. Separate deterministic fallback from measured classifier confidence. |
+| Conversation and streaming | Add bounded, user-scoped conversation history and enforce memory obligations. Design incremental inspection for low-risk streaming. |
+| Agent and tool operations | Add real, scoped connectors with on-demand credentials. Move LangGraph checkpoints from single-instance SQLite to a production store. |
+| Retrieval and audit | Enforce document and chunk ACLs at retrieval. Persist a queryable provenance chain and add tamper-evident audit controls. |
+| Multi-instance deployments | Add distributed rate limits and usage reservations, high availability, and packaging for private deployments. |
