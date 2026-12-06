@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useIdentityAuth } from "../auth-provider";
+import { BrandMark } from "../brand-mark";
 
 type UserRole = "INTERN" | "ENGINEER" | "FINANCE" | "ADMIN";
 type AppUser = { email: string; role: UserRole; enabled: boolean; department?: string; clearance?: string; region?: string; policyAssignments?: string };
@@ -36,7 +37,6 @@ function Icon({ name, className = "w-5 h-5" }: { name:string; className?:string 
   const paths: Record<string, React.ReactNode> = {
     dashboard: <><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></>,
     logs: <><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="19" cy="19" r="2"/></>,
-    shield: <path d="M12 3 4.5 6v5.5c0 4.8 3 8 7.5 9.5 4.5-1.5 7.5-4.7 7.5-9.5V6L12 3Z"/>,
     refresh: <><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2-5"/></>,
     users: <><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6"/><path d="M16 5.5a3 3 0 0 1 0 5.5M17 14c2.5.5 4 2.5 4 5"/></>,
     model: <><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M20 9h3M1 15h3M20 15h3"/></>,
@@ -120,7 +120,10 @@ export default function AdminPage() {
     finally { setLoading(false); }
   }, [auth, ensureSession, period, router]);
 
-  useEffect(() => { void loadAll(); }, [loadAll]);
+  useEffect(() => {
+    const pendingLoad = window.setTimeout(() => { void loadAll(); }, 0);
+    return () => window.clearTimeout(pendingLoad);
+  }, [loadAll]);
 
   const connected = providers.filter(provider => provider.available).length;
   const providerTotal = providers.length || 7;
@@ -151,7 +154,7 @@ export default function AdminPage() {
 
   return <div className="min-h-screen bg-[#07090d] text-zinc-100 selection:bg-cyan-400/20">
     <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-white/[0.07] bg-[#0a0d12] md:flex md:flex-col">
-      <div className="h-20 flex items-center gap-3 border-b border-white/[0.07] px-6"><div className="h-9 w-9 rounded-xl bg-gradient-to-br from-cyan-300 to-emerald-400 text-zinc-950 flex items-center justify-center"><Icon name="shield"/></div><div><div className="font-semibold tracking-tight">Friday</div><div className="text-[10px] uppercase tracking-[.2em] text-zinc-500">Control plane</div></div></div>
+      <div className="h-20 flex items-center gap-3 border-b border-white/[0.07] px-6"><BrandMark /><div><div className="font-semibold tracking-tight">FridayGate</div><div className="text-[10px] uppercase tracking-[.2em] text-zinc-500">Control plane</div></div></div>
       <nav className="p-3 space-y-1" aria-label="Admin navigation">
         {([['dashboard','Dashboard','Security posture and controls'],['logs','Logs','Request decision evidence']] as const).map(([id,label,caption]) => <button key={id} onClick={()=>setSection(id)} className={`w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left transition ${section===id?'bg-white/[0.08] text-white shadow-inner shadow-white/[0.03]':'text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-200'}`}><Icon name={id}/><span><span className="block text-sm font-medium">{label}</span><span className="block text-[10px] mt-0.5 text-zinc-600">{caption}</span></span></button>)}
       </nav>
@@ -160,7 +163,7 @@ export default function AdminPage() {
 
     <div className="md:pl-64">
       <header className="sticky top-0 z-10 h-20 border-b border-white/[0.07] bg-[#07090d]/90 px-4 backdrop-blur-xl sm:px-8 flex items-center justify-between">
-        <div><h1 className="text-xl font-semibold tracking-tight">{section === 'dashboard' ? 'Security dashboard' : 'Decision logs'}</h1><p className="text-xs text-zinc-500 mt-1">{section === 'dashboard' ? 'AI activity, access controls and connected systems' : 'Evidence for every policy decision and model request'}</p></div>
+        <div className="flex items-center gap-2"><BrandMark className="md:hidden" size={28} /><div><h1 className="text-xl font-semibold tracking-tight">{section === 'dashboard' ? 'Security dashboard' : 'Decision logs'}</h1><p className="text-xs text-zinc-500 mt-1">{section === 'dashboard' ? 'AI activity, access controls and connected systems' : 'Evidence for every policy decision and model request'}</p></div></div>
         <div className="flex items-center gap-2"><button onClick={()=>void loadAll()} className="h-10 w-10 rounded-xl border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center" aria-label="Refresh"><Icon name="refresh" className={`w-4 h-4 ${loading?'animate-spin':''}`}/></button><button onClick={logout} className="rounded-xl bg-zinc-100 px-4 py-2.5 text-sm font-medium text-zinc-950">Sign out</button></div>
       </header>
       <div className="md:hidden px-4 pt-4 flex gap-2">{(['dashboard','logs'] as Section[]).map(id=><button key={id} onClick={()=>setSection(id)} className={`flex-1 rounded-xl px-3 py-2.5 text-sm capitalize ${section===id?'bg-white text-black':'bg-zinc-900 text-zinc-400'}`}>{id}</button>)}</div>

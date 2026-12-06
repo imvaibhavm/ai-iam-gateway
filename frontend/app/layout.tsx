@@ -3,7 +3,7 @@ import "./globals.css";
 import { IdentityAuthProvider } from "./auth-provider";
 
 export const metadata: Metadata = {
-  title: "AI Security Gateway",
+  title: "FridayGate | AI Security Workspace",
   description: "Identity and policy-aware AI security control plane",
 };
 

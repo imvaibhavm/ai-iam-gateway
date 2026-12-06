@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useIdentityAuth } from "./auth-provider";
+import { BrandMark } from "./brand-mark";
 
 type Msg = {
   role: "user" | "assistant";
@@ -199,7 +200,7 @@ export default function Home() {
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
       <header className="p-4 border-b border-zinc-800 flex items-center justify-between">
         <div className="flex flex-col">
-          <div className="flex items-center gap-2"><span className="h-7 w-7 rounded-lg bg-gradient-to-br from-cyan-300 to-emerald-400 text-zinc-950 flex items-center justify-center text-xs font-black">F</span><span className="text-lg font-semibold">Friday Workspace</span></div>
+          <div className="flex items-center gap-2"><BrandMark size={32} /><span className="text-lg font-semibold">FridayGate Workspace</span></div>
           <div className="text-xs text-zinc-400">
             {userEmail ? `Logged in as: ${userEmail}` : "Not logged in"}
             {meRole ? ` • Role: ${meRole}` : ""}

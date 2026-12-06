@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useIdentityAuth } from "../auth-provider";
+import { BrandMark } from "../brand-mark";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -33,6 +34,10 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center px-4">
       <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
+        <div className="mb-5 flex items-center gap-2.5">
+          <BrandMark size={40} />
+          <span className="text-lg font-semibold tracking-tight">FridayGate</span>
+        </div>
         <h1 className="text-2xl font-bold mb-2">Login</h1>
         <p className="text-zinc-400 mb-6">{auth.oidc
           ? "Authenticate with the configured enterprise identity provider."
