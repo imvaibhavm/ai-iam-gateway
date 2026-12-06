@@ -1,6 +1,9 @@
-# Friday Architecture Deep Dive
+---
+title: Architecture deep dive
+description: Trust boundaries, authorization, provider execution, and agent workflows.
+---
 
-> Implementation baseline: 27 August 2026
+> Updated December 6, 2026. See Implementation status for the local and hosted release boundaries.
 > Repository: `ai-iam-gateway`
 
 ## 1. Purpose
@@ -173,12 +176,12 @@ The current chat contract extracts the last user message. Bounded server-managed
 
 ```text
 admin@example.com -> [EMAIL_1]
-8542098418        -> [PHONE_1]
-12.12.12.123      -> [IP_ADDRESS_1]
+202-555-0147      -> [PHONE_1]
+192.0.2.42        -> [IP_ADDRESS_1]
 recognized secret -> [API_KEY_1]
 ```
 
-PII forces a deterministic `PII` classification. Secrets are classified as restricted and require a non-cloud provider. If no healthy local provider is eligible, routing fails closed.
+The input and output detectors share the backend regex catalog. PII raises the data classification independently of intent. The policy engine receives the masked entity types and still enforces the HR, finance, or threat policy that applies to the request. Allowed requests involving secrets require a non-cloud provider. If none is eligible, inference fails closed.
 
 The prompt-injection capability is currently deterministic classification, not a comprehensive semantic detector and not a retrieved-document scanner.
 

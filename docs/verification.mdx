@@ -1,0 +1,26 @@
+---
+title: Verification
+description: Regression checks for Friday's chat and policy pipeline.
+---
+
+Run the backend suite from a local checkout:
+
+```bash
+cd backend/ai-security-gateway
+./mvnw test
+```
+
+Run the focused checks with `./mvnw -Dtest=RegexRuleSetTest,ChatSecurityTest,OutputInspectorTest test`. The test suite uses synthetic data and provider mocks for the chat security cases.
+
+## Hosted smoke checks
+
+| Check | Expected result |
+| --- | --- |
+| Public health and login | The backend health endpoint returns HTTP 200 with `UP` and the SPA login page loads |
+| Anonymous user and chat API access | Protected requests return HTTP 401 |
+| Ordinary chat with a provisioned `INTERN` | The gateway returns a completed reply |
+| Synthetic phone or email in an allowed request | The provider receives a masked prompt and the visible response contains no raw test value |
+| Payroll request with or without a synthetic email | The `INTERN` receives a policy denial and the provider is not called |
+| Authorized request requiring a local provider, with none reachable | The request fails closed |
+
+Verify the deployed revision in the hosting dashboard before comparing hosted responses with local changes. Use audit metadata to verify the recorded intent, decision, and sensitive entity type. Use a controlled provider stub when asserting exactly what left the gateway.

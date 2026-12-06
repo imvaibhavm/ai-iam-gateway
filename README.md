@@ -92,11 +92,32 @@ NEXT_PUBLIC_OIDC_ENABLED=false
 
 OIDC and development JWT modes are intentionally mutually exclusive. The `demo` and `production` profiles require OIDC and disable development tokens. A missing OIDC issuer prevents startup instead of silently enabling development authentication.
 
+## Gateway regex catalog
+
+The backend loads [guard/regex-rules.json](backend/ai-security-gateway/src/main/resources/guard/regex-rules.json) at startup.
+It contains the PII, credential, and intent detection patterns. Input and output masking use the same PII rules.
+The backend keeps intent precedence, policy decisions, and the credit-card checksum check in code.
+
+For an environment-specific catalog, copy the bundled file, keep its schema version and all rule IDs, and set
+`REGEX_RULES_LOCATION=file:/absolute/path/to/regex-rules.json` before restarting the backend. Omit the variable
+to use the bundled catalog. The backend rejects missing, malformed, and invalid catalogs at startup. Use Java regex
+syntax and escape backslashes for JSON (for example, `"\\bpayroll\\b"`). Intent rules see lowercased text.
+
 ## Verification
 
 ```bash
 cd backend/ai-security-gateway && ./mvnw test
 cd frontend && npm run lint && npm run build
 ```
+
+## Documentation wiki
+
+The Mintlify source is in [docs/](docs/). The [implementation status](docs/implementation-status.mdx)
+tracks local fixes, release verification, and remaining work. From `docs/`, run
+`npx --yes mint validate` and `npx --yes mint broken-links`.
+
+The [Friday Mintlify project](https://fridaygate.mintlify.site) publishes from
+[`imvaibhavm/mintlify-docs`](https://github.com/imvaibhavm/mintlify-docs) on `main`.
+Sync the reviewed contents of `docs/` to that repository's root for a documentation-only release.
 
 Never store access tokens, refresh tokens, authorization codes, JWT bodies, provider keys or Auth0 credentials in PostgreSQL, logs, telemetry, Git, or browser local storage.

@@ -1,6 +1,9 @@
-# Friday AI Security Control Plane — HLD and LLD
+---
+title: Architecture overview
+description: High-level and low-level design of Friday's identity-aware security plane.
+---
 
-> Architecture baseline: 27 August 2026. This document describes the implemented repository, not every roadmap capability.
+> Updated December 6, 2026. See Implementation status for the local and hosted release boundaries.
 
 ## Scope and architectural ownership
 
@@ -102,7 +105,7 @@ sequenceDiagram
     Auth->>Chat: Server-derived IdentityContext
     Chat->>DLP: Detect and mask input
     DLP-->>Chat: masked prompt + entity types
-    Chat->>PDP: Identity + intent + classification
+    Chat->>PDP: Identity + intent + data classification + masked entity types
     PDP-->>Chat: ALLOW/DENY + obligations
     alt denied
       Chat->>DB: Persist denial
@@ -125,18 +128,21 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     Prompt --> Detect{Deterministic detection}
-    Detect -->|No sensitive entity| Normal[Normal classification and policy]
-    Detect -->|PII| Mask[Replace with stable placeholders]
-    Mask --> Verify[Policy: MASK_INPUT + INSPECT_OUTPUT]
-    Verify --> Cloud[Approved provider priority\nCloudflare first]
-    Detect -->|Secret / credential| SecretMask[Mask secret]
-    SecretMask --> LocalOnly[REQUIRE_LOCAL_MODEL]
+    Detect --> Mask[Create masked prompt and entity findings]
+    Mask --> Intent[Classify masked prompt]
+    Mask --> Verify[Evaluate policy with identity and entity findings]
+    Intent --> Verify
+    Verify -->|Deny| Denied[Return audited denial]
+    Verify -->|Eligible| Cloud[Approved provider priority]
+    Verify -->|Local-only obligation| LocalOnly[REQUIRE_LOCAL_MODEL]
     LocalOnly --> LocalAvailable{Healthy private provider?}
     LocalAvailable -->|Yes| Ollama[Private Ollama]
     LocalAvailable -->|No| FailClosed[Safe failure; no cloud fallback]
 ```
 
 Raw prompts, credentials, JWTs and unmasked PII must not enter telemetry or audit content. Audit stores classifications and metadata, not secret values.
+
+The versioned regex catalog is shared across prompt and response inspection. The classifier preserves the request's intent after masking, so a payroll request containing an email still reaches the HR policy rule. These changes are verified locally.
 
 ## Provider-routing LLD
 

@@ -1,0 +1,24 @@
+---
+title: Friday documentation
+description: Architecture and operating guides for Friday's AI security and authorization control plane.
+---
+
+Friday evaluates the identity, data, and permissions behind an AI request before it contacts a model or executes an agent action. The gateway can mask recognized sensitive data, enforce tenant and role policies, choose eligible providers, and inspect a reply before releasing it.
+
+## Start here
+
+- [Architecture overview](/ARCHITECTURE_HLD_LLD) explains the boundaries between identity, policy, model routing, agents, and audit.
+- [Security configuration](/security-configuration) explains the detection catalog and how to review changes to it.
+- [Verification](/verification) lists the checks for masking, payroll restrictions, and provider failures.
+- [Implementation status](/implementation-status) identifies what is available in the repository and what still needs delivery work.
+
+## Who owns each decision
+
+| Component | Responsibility |
+| --- | --- |
+| Identity provider | Authenticates the user through OIDC |
+| Friday gateway | Resolves local identity, evaluates policy, routes to an eligible provider, and inspects responses |
+| LangGraph runtime | Coordinates agent steps and pauses for decisions made by the gateway |
+| Tool gateway | Authorizes and audits requested actions, including rechecking approved actions before execution |
+| PostgreSQL | Stores authoritative identity, audit, and approval records |
+| Observability exporters | Export operational telemetry separately from authoritative audit |
