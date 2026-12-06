@@ -1,0 +1,26 @@
+---
+title: Security configuration
+description: Configure and validate Friday's deterministic PII and intent rules.
+---
+
+The gateway uses a versioned JSON catalog with 13 PII and credential patterns and six intent rules. The bundled file is at `backend/ai-security-gateway/src/main/resources/guard/regex-rules.json`.
+
+| Catalog section | Coverage |
+| --- | --- |
+| `pii` | Email, phone, PAN, Aadhaar, payment cards, UUIDs, IPv4, basic IPv6, JWTs, and supported API key formats |
+| `intent` | Prompt injection, secrets, security, HR, finance, and engineering |
+
+## Configure an environment
+
+1. Copy the bundled catalog to a location readable by the backend.
+2. Edit the relevant pattern. Keep `schemaVersion` at `1` and retain every rule ID.
+3. Set `REGEX_RULES_LOCATION=file:/absolute/path/to/regex-rules.json` for the backend process.
+4. Run the [verification checks](/verification) and restart the backend.
+
+An unset environment variable selects the bundled rules. The backend compiles the catalog at startup and rejects missing files, missing rule IDs, malformed JSON, and invalid patterns. It accepts classpath resources and local files. Patterns use Java regular expression syntax with JSON escaping. Intent patterns see lowercased text.
+
+## How the checks work together
+
+The scanner replaces detected spans with placeholders such as `[EMAIL_1]`. The gateway classifies the masked prompt and passes the intent and masked entity types to the policy engine. Finding an email in an HR request therefore preserves the HR check. The same detector scans completed provider replies before release. Card candidates still require a checksum match.
+
+Rules cover recognized formats and terms. Protected data sources and tools require their own authorization checks.

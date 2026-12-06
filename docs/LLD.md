@@ -1,6 +1,9 @@
-# Friday AI Security Control Plane — Low-Level Design
+---
+title: Low-level design
+description: Friday's request pipeline, policy contracts, model routing, and audit interfaces.
+---
 
-> Implementation baseline: 27 August 2026.
+> Updated December 6, 2026. The catalog and mixed-intent changes describe the local implementation. See Implementation status for release verification.
 
 ## 1. Component map
 
@@ -68,6 +71,7 @@ flowchart LR
 | `iam` | Users, roles, ABAC/ReBAC checks and authoritative policy evaluation | `PolicyEngine`, `RelationshipAuthorizer`, `AppUserService` |
 | `guard.pii` | Deterministic PII, secret and credential detection plus masking | `RegexPiiDetector`, `PiiResult`, `PiiEntity` |
 | `guard.intent` | Deterministic workload/domain classification | `RuleBasedIntentClassifier`, `IntentClassification` |
+| `guard.regex` | Startup compilation and validation of the shared detection catalog | `RegexRuleSet` |
 | `guard.policy` | Policy request, resource, decision and obligation value types | `PolicyContext`, `PolicyDecision`, `PolicyObligation` |
 | `routing` | Filter and order policy-eligible providers | `PolicyAwareModelRouter`, `RoutingDecision` |
 | `provider` | Provider-neutral inference contracts, registry, fallback execution and circuit state | `ModelProvider`, `ProviderRegistry`, `ProviderExecutor` |
@@ -173,9 +177,10 @@ rateLimit.check(identity.tenant, identity.subject)
 
 pii = RegexPiiDetector.detectAndMask(message)
 safePrompt = pii.maskedText
-intent = pii.hasPii ? PII : classifier.classify(safePrompt)
-classification = classifyData(intent)
-decision = policy.evaluate(identity, intent, classification)
+intent = classifier.classify(safePrompt)
+maskedTypes = pii.entities.types
+classification = classifyData(intent, maskedTypes)
+decision = policy.evaluate(identity, intent, classification, maskedTypes)
 
 if DENY:
     persist audit
@@ -199,19 +204,23 @@ flowchart TD
     Masker --> SafePrompt[Masked prompt]
     SafePrompt --> Intent[Intent classification]
     Intent --> DataClass[Data classification]
+    Entities --> DataClass
+    Entities --> PDP[Policy evaluation]
     DataClass --> PDP[Policy evaluation]
 ```
 
 Examples:
 
 ```text
-8542098418                  -> [PHONE_1]
+202-555-0147                -> [PHONE_1]
 person@example.com          -> [EMAIL_1]
-12.12.12.123                -> [IP_ADDRESS_1]
+192.0.2.42                  -> [IP_ADDRESS_1]
 recognized API credential   -> [API_KEY_1]
 ```
 
-PII receives `MASK_INPUT` and `INSPECT_OUTPUT`; approved cloud inference is permitted after deterministic masking. Secrets receive `REQUIRE_LOCAL_MODEL` and cannot use a cloud fallback.
+The input scan and output inspector share `guard/regex-rules.json`. Set `REGEX_RULES_LOCATION` before startup to use a validated environment-specific catalog.
+
+The policy context retains both intent and masked entity types. For example, an intern payroll request with a synthetic email is classified as HR, records the email finding, and is denied before inference. Masked personal data may proceed to approved providers when policy allows. Recognized credentials receive the secrets policy, which requires local inference when the request is allowed.
 
 ## 6. Policy decision point
 
@@ -225,6 +234,7 @@ classDiagram
       +dataClassification DataClassification
       +requestedRegion String
       +estimatedCostUsd BigDecimal
+      +maskedInputTypes Set~PiiType~
     }
     class PolicyDecision {
       +effect Effect
@@ -568,6 +578,8 @@ All values that authenticate or authorize access are server-side secrets and mus
 7. The agent runtime uses a single-runtime SQLite LangGraph checkpointer; a production PostgreSQL checkpointer and runtime HA are required.
 8. `DISABLE_MEMORY` is represented as an obligation but no production memory subsystem enforces it yet.
 9. RAG ACL filtering, real MCP credential vending, tamper-evident audit and packaged VPC/on-prem enforcement nodes are not implemented.
+10. Provider selection currently runs before the provider-execution error handler. An empty eligible set can escape that handler without a normal audited chat response.
+11. The maximum-cost obligation is emitted. Provider admission does not yet enforce it.
 
 ## 16. Administration and MCP governance
 
